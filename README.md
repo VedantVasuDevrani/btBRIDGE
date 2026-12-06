@@ -1,3 +1,5 @@
+
+DEMO VIDEO (Showing Mac & Mobile POV while connecting with BtBRIDGE)
 # 🎧 btBRIDGE
 
 **Play your phone's audio through the wired earphones that are plugged into your laptop.**
