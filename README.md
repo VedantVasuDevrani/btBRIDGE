@@ -1,5 +1,6 @@
-
 DEMO VIDEO (Showing Mac & Mobile POV while connecting with BtBRIDGE)
+https://github.com/user-attachments/assets/5ddc3f64-735b-4c4c-9c38-004f75dab20e
+
 # 🎧 btBRIDGE
 
 **Play your phone's audio through the wired earphones that are plugged into your laptop.**
