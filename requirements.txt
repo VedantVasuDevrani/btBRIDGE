@@ -1,0 +1,8 @@
+rumps>=0.4.0; sys_platform == "darwin"
+sounddevice>=0.4.6
+numpy>=1.24
+zeroconf>=0.132
+aiohttp>=3.9
+cryptography>=42
+qrcode[pil]>=7.4
+pillow>=10

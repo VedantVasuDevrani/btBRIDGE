@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+.DS_Store
+
+# release artifacts and signing keys: never commit these
+*.apk
+*.aab
+*.jks
+*.keystore
+SHA256SUMS.txt

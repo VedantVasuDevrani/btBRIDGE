@@ -1,0 +1,4 @@
+# Desktop testing only (sender_cli.py / main.py on a laptop). The Android build uses buildozer.spec.
+zeroconf>=0.132
+sounddevice>=0.4.6
+kivy>=2.3.0

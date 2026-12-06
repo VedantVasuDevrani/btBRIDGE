@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>btBRIDGE</title>
+<link rel="icon" href="/static/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0c0b0a">
+<style>
+  :root { color-scheme: dark; --bg: #0c0b0a; --ink: #f1e7d3; --mute: #a89a82; --brass: #c8a04a; --brass2: #e2c27d; --bronze: #8a6a2f;
+          --ok: #8bc48a; --warn: #e0a33a; --red: #d9604c; --edge: rgba(200,160,74,.24);
+          --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+               font: 14.5px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  /* warm light from above, plus fine "vinyl" grain */
+  body::before { content: ""; position: fixed; inset: -10%; z-index: -2;
+    background: radial-gradient(60vmax 44vmax at 50% -12%, rgba(200,160,74,.16), transparent 62%),
+                radial-gradient(50vmax 50vmax at 100% 110%, rgba(138,106,47,.10), transparent 60%); }
+  body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .55; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .95  0 0 0 0 .9  0 0 0 0 .8  0 0 0 .22 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"); }
+
+  .app { min-height: 100vh; max-width: 1240px; margin: 0 auto; padding: 20px 22px 22px; display: grid; gap: 14px;
+         grid-template-columns: 1.5fr 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto auto;
+         grid-template-areas: "head head head" "hero hero qr" "out lat vol" "pair pair pair"; }
+  @media (max-width: 980px) { .app { grid-template-columns: 1fr 1fr; grid-template-rows: auto;
+         grid-template-areas: "head head" "hero hero" "qr out" "lat vol" "pair pair"; } }
+  @media (max-width: 620px) { .app { grid-template-columns: 1fr; grid-template-areas: "head" "hero" "qr" "out" "lat" "vol" "pair"; } }
+  header { grid-area: head; } #hero { grid-area: hero; } #qrc { grid-area: qr; }
+  #outc { grid-area: out; } #latc { grid-area: lat; } #volc { grid-area: vol; } #pairc { grid-area: pair; }
+
+  .glass { background: linear-gradient(180deg, rgba(241,231,211,.055), rgba(241,231,211,.014));
+           border: 1px solid var(--edge); border-radius: 16px; padding: 16px 18px;
+           backdrop-filter: blur(20px) saturate(120%); -webkit-backdrop-filter: blur(20px) saturate(120%);
+           box-shadow: inset 0 1px 0 rgba(226,194,125,.16), 0 0 0 1px rgba(0,0,0,.6), 0 16px 36px rgba(0,0,0,.55); }
+  header { display: flex; align-items: center; gap: 13px; padding-bottom: 14px; position: relative; }
+  header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+                  background: linear-gradient(90deg, transparent, var(--brass), transparent); opacity: .7; }
+  header img { width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(200,160,74,.4); }
+  h1 { margin: 0; font: 700 25px/1 var(--serif); letter-spacing: .01em; color: var(--brass2); }
+  header p { margin: 4px 0 0; color: var(--mute); font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; }
+  .grow { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 11px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
+          letter-spacing: .16em; text-transform: uppercase; background: rgba(0,0,0,.35); border: 1px solid var(--edge); color: var(--mute); }
+  .pill i { width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #6a5a40, #2a241b); }   /* pilot lamp */
+  .pill[data-s=ready] { color: var(--ink); }
+  .pill[data-s=ready] i { background: radial-gradient(circle at 35% 30%, #d6f0d3, var(--ok) 55%, #3d6b3b); box-shadow: 0 0 10px rgba(139,196,138,.6); }
+  .pill[data-s=live] { color: var(--brass2); }
+  .pill[data-s=live] i { background: radial-gradient(circle at 35% 30%, #fff1c9, var(--brass2) 45%, #a9791f); box-shadow: 0 0 14px 2px rgba(226,194,125,.7); animation: lamp 1.6s ease-in-out infinite alternate; }
+  @keyframes lamp { from { box-shadow: 0 0 8px 1px rgba(226,194,125,.45); } to { box-shadow: 0 0 18px 4px rgba(226,194,125,.85); } }
+  .ghost { padding: 7px 14px; border-radius: 10px; border: 1px solid var(--edge); background: rgba(0,0,0,.3);
+           color: var(--mute); font: inherit; font-weight: 700; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+  .ghost:hover { color: #f0b1a4; border-color: rgba(217,96,76,.6); }
+
+  #hero { display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  #hero h2 { margin: 0; font: 600 20px/1.2 var(--serif); }
+  #hero p { margin: 4px 0 0; color: var(--mute); font-size: 13px; min-height: 1.3em; }
+  .big { font: 700 clamp(54px, 12vh, 126px)/1 var(--serif); letter-spacing: -.02em; margin-top: 12px; font-variant-numeric: lining-nums tabular-nums;
+         color: #6f6554; transition: color .25s, text-shadow .25s; }
+  .big small { font: 600 17px -apple-system, sans-serif; margin-left: 6px; letter-spacing: .08em; color: var(--mute); }
+  .live .big { color: var(--brass2); text-shadow: 0 0 32px rgba(226,194,125,.42); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px auto 0; width: min(100%, 520px); }
+  .stats div { background: rgba(0,0,0,.28); border: 1px solid rgba(200,160,74,.14); border-radius: 12px; padding: 9px 4px; }
+  .stats b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
+
+  label.cap, .cap { display: block; font-size: 10.5px; letter-spacing: .22em; color: var(--brass); font-weight: 700; margin: 0 0 11px; text-transform: uppercase; }
+  select { width: 100%; padding: 11px 12px; border-radius: 10px; color: var(--ink); background: rgba(0,0,0,.35);
+           border: 1px solid var(--edge); font: inherit; appearance: none; -webkit-appearance: none; }
+  select option { color: #111; }
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: rgba(0,0,0,.42); padding: 4px; border-radius: 12px; border: 1px solid rgba(200,160,74,.16); }
+  .seg button { border: 0; padding: 9px 0; border-radius: 8px; background: transparent; color: var(--mute); font: inherit; font-weight: 700; cursor: pointer; }
+  .seg button.on { background: linear-gradient(180deg, var(--brass2), #b58a36); color: #1a1306; box-shadow: 0 0 14px rgba(200,160,74,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+  .hint { margin: 10px 0 0; font-size: 12.5px; color: var(--mute); }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .row + .row { margin-top: 12px; }
+  .row .t { flex: 1; } .row .t b { display: block; font-weight: 600; } .row .t span { font-size: 12.5px; color: var(--mute); }
+  input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 44px; height: 26px; border-radius: 99px; background: rgba(241,231,211,.16);
+                         position: relative; transition: background .15s; flex: none; cursor: pointer; border: 1px solid rgba(200,160,74,.2); }
+  input[type=checkbox]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
+                                background: radial-gradient(circle at 35% 30%, #fff, #d8cdb8); transition: transform .15s; }
+  input[type=checkbox]:checked { background: linear-gradient(180deg, var(--brass2), #b58a36); }
+  input[type=checkbox]:checked::after { transform: translateX(18px); }
+
+  /* brass rotary knob for extra gain */
+  .knobrow { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
+  .knob { position: relative; width: 92px; height: 92px; flex: none; touch-action: none; cursor: ns-resize; outline: none; border-radius: 50%; }
+  .knob:focus-visible { box-shadow: 0 0 0 3px rgba(226,194,125,.5); }
+  .knob .scale { position: absolute; inset: -9px; }
+  .knob .scale i { position: absolute; left: 50%; top: 0; width: 2px; height: 6px; margin-left: -1px; border-radius: 1px; background: rgba(241,231,211,.22); transform-origin: 1px 55px; }
+  .knob .scale i.on { background: var(--brass2); box-shadow: 0 0 6px rgba(226,194,125,.7); }
+  .knob .cap2 { position: absolute; inset: 0; border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, rgba(0,0,0,.20) 0 3deg, transparent 3deg 6deg),
+                  radial-gradient(circle at 34% 28%, #f6e2ae, #c8a04a 46%, #6a4f1d 100%);
+      box-shadow: inset 0 2px 3px rgba(255,255,255,.45), inset 0 -4px 8px rgba(0,0,0,.45), 0 8px 16px rgba(0,0,0,.6), 0 0 0 3px #15110c, 0 0 0 4px rgba(200,160,74,.35); }
+  .knob .cap2::after { content: ""; position: absolute; left: 50%; top: 8px; width: 4px; height: 20px; margin-left: -2px; border-radius: 2px; background: #1a1306; }
+  .knobtxt b { display: block; font: 700 26px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; color: var(--brass2); }
+  .knobtxt span { font-size: 12px; color: var(--mute); }
+
+  #qrc { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
+  #qrc img { width: min(100%, 168px); aspect-ratio: 1; border-radius: 10px; background: #f6efe0; padding: 8px; box-shadow: 0 0 0 1px rgba(200,160,74,.5); }
+  #qrc p { margin: 0; font-size: 12.5px; color: var(--mute); }
+  #qrc code { display: block; font-size: 11.5px; word-break: break-all; color: var(--ink); background: rgba(0,0,0,.45); padding: 6px 9px; border-radius: 8px; }
+  #pairc { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+  #pairc .pairtxt { flex: 1 1 280px; }
+  #pairc .codebox { text-align: center; }
+  .code { font: 700 34px/1 var(--serif); letter-spacing: .12em; color: var(--brass2); text-shadow: 0 0 24px rgba(226,194,125,.35);
+          font-variant-numeric: lining-nums tabular-nums; user-select: all; }
+  .code.off { color: #4f493d; text-shadow: none; user-select: none; }
+  .codebox span { display: block; margin-top: 6px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+  .warn { color: var(--warn); font-size: 13px; margin: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <img src="/static/icon-192.png" alt="">
+    <div class="grow"><h1>btBRIDGE</h1><p>Phone audio · Laptop earphones</p></div>
+    <div class="pill" id="pill" data-s="idle"><i></i><span id="pillText">Waiting</span></div>
+    <button class="ghost" id="quit">Quit</button>
+  </header>
+
+  <section class="glass" id="hero">
+    <h2 id="headline">Waiting for your phone</h2>
+    <p id="sub">Open btBRIDGE on your phone, or scan the code.</p>
+    <div class="big"><span id="lat">–</span><small>ms</small></div>
+    <p style="margin-top:4px">delay on this Mac (buffer + output)</p>
+    <div class="stats">
+      <div><b id="kbps">–</b><span>bitrate</span></div>
+      <div><b id="buf">–</b><span>buffer</span></div>
+      <div><b id="lost">–</b><span>lost / gaps</span></div>
+    </div>
+    <p class="warn" id="warn" hidden style="margin-top:12px"></p>
+  </section>
+
+  <section class="glass" id="qrc">
+    <img id="qr" alt="QR code for the phone web page">
+    <p><b style="color:var(--ink)">Web sender (mic only)</b><br>Scan on the same Wi-Fi. The Android app finds this Mac by itself.</p>
+    <code id="url"></code>
+  </section>
+
+  <section class="glass" id="outc">
+    <label class="cap" for="device">Output</label>
+    <select id="device"></select>
+    <p class="hint" id="devNow"></p>
+  </section>
+
+  <section class="glass" id="latc">
+    <label class="cap">Latency mode</label>
+    <div class="seg" id="seg">
+      <button data-ms="10">10 ms</button><button data-ms="20">20 ms</button><button data-ms="30">30 ms</button><button data-ms="50">50 ms</button>
+    </div>
+    <p class="hint">Lower is snappier, higher is steadier. Start at 20 ms; step up if you hear crackling.</p>
+  </section>
+
+  <section class="glass" id="volc">
+    <label class="cap">Sound</label>
+    <div class="knobrow">
+      <div class="knob" id="knob" role="slider" tabindex="0" aria-label="Extra gain" aria-valuemin="0" aria-valuemax="150" aria-valuenow="100">
+        <div class="scale" id="scale"></div><div class="cap2" id="cap2"></div>
+      </div>
+      <div class="knobtxt"><b id="gainVal">100%</b><span>Extra gain.<br>Drag the knob up or down.<br>Normal volume: Mac volume keys.</span></div>
+    </div>
+    <div class="row"><div class="t"><b>Mute btBRIDGE</b></div><input type="checkbox" id="muted"></div>
+    <div class="row"><div class="t"><b>Start at login</b></div><input type="checkbox" id="autostart"></div>
+  </section>
+
+  <section class="glass" id="pairc">
+    <div class="pairtxt">
+      <label class="cap">Pairing</label>
+      <div class="row"><div class="t"><b>Public Wi-Fi mode</b><span id="pairHint"></span></div><input type="checkbox" id="pairOn"></div>
+    </div>
+    <div class="codebox"><div class="code off" id="code">···· ····</div><span id="codeCap">pairing code</span></div>
+    <button class="ghost" id="newcode">New code</button>
+  </section>
+</div>
+<p class="warn" id="offline" hidden style="text-align:center;padding:10px">btBRIDGE is not running. Open the app again.</p>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let qrFor = "", devKey = "", dragging = false, gainTimer = null, gain = 100;
+const MAXG = 150, TICKS = 21;
+
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-btBRIDGE": "1" }, body: JSON.stringify(body || {}) });
+  return r.ok ? r.json() : null;
+}
+
+/* ---- knob ---- */
+const scale = $("scale");
+for (let k = 0; k < TICKS; k++) { const t = document.createElement("i"); t.style.transform = "rotate(" + (-135 + (270 * k) / (TICKS - 1)) + "deg)"; scale.appendChild(t); }
+function paintKnob() {
+  $("cap2").style.transform = "rotate(" + (-135 + (270 * gain) / MAXG) + "deg)";
+  [...scale.children].forEach((t, k) => t.classList.toggle("on", (k / (TICKS - 1)) * MAXG <= gain + 0.01));
+  $("gainVal").textContent = Math.round(gain) + "%";
+  $("knob").setAttribute("aria-valuenow", Math.round(gain));
+}
+function setGain(v, send) {
+  gain = Math.max(0, Math.min(MAXG, Math.round(v / 5) * 5));
+  paintKnob();
+  if (send) { clearTimeout(gainTimer); gainTimer = setTimeout(() => post("/api/set", { gain: gain / 100 }), 120); }
+}
+let startY = 0, startV = 0;
+$("knob").addEventListener("pointerdown", (e) => { dragging = true; startY = e.clientY; startV = gain; $("knob").setPointerCapture(e.pointerId); });
+$("knob").addEventListener("pointermove", (e) => { if (dragging) setGain(startV + (startY - e.clientY) * 0.7, true); });
+$("knob").addEventListener("pointerup", () => { dragging = false; });
+$("knob").addEventListener("pointercancel", () => { dragging = false; });
+$("knob").addEventListener("wheel", (e) => { e.preventDefault(); setGain(gain + (e.deltaY < 0 ? 5 : -5), true); }, { passive: false });
+$("knob").addEventListener("keydown", (e) => {
+  const d = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5 }[e.key];
+  if (d) { e.preventDefault(); setGain(gain + d, true); }
+});
+
+function render(s) {
+  const on = s.active, ready = !on && s.phone_ready, who = s.phone_name || s.source || "your phone";
+  $("pill").dataset.s = on ? "live" : ready ? "ready" : "idle";
+  $("pillText").textContent = on ? "Streaming" : ready ? "Connected" : "Waiting";
+  $("hero").classList.toggle("live", on);
+  $("headline").textContent = on ? "Streaming from " + who : ready ? who + " is connected" : "Waiting for your phone";
+  $("sub").textContent = on ? "Audio is playing through this Mac." : ready ? "Ready. Tap Start on your phone." : "Open btBRIDGE on your phone, or scan the code.";
+  $("lat").textContent = on ? Math.round(s.latency_ms) : "–";
+  $("kbps").textContent = on ? Math.round(s.kbps) + " kbps" : "–";
+  $("buf").textContent = Math.round(s.buffer_ms) + " ms";
+  $("lost").textContent = s.lost + " / " + s.underruns;
+  const warn = s.audio_error ? "Audio problem: " + s.audio_error : (s.mdns_error ? "Auto-discovery is off (" + s.mdns_error + "). Type this Mac's IP in the phone app." : "");
+  $("warn").hidden = !warn; $("warn").textContent = warn;
+
+  const key = JSON.stringify(s.devices), sel = $("device");
+  if (key !== devKey) { devKey = key; sel.innerHTML = ""; s.devices.forEach((d) => { const o = document.createElement("option"); o.value = o.textContent = d; sel.appendChild(o); }); }
+  if (document.activeElement !== sel) sel.value = s.device_setting;
+  $("devNow").textContent = on ? "Playing on: " + s.device : "Opens when audio starts. Will use: " + s.device;
+
+  document.querySelectorAll("#seg button").forEach((b) => b.classList.toggle("on", Number(b.dataset.ms) === s.floor));
+  if (!dragging) { gain = Math.round(s.gain * 100); paintKnob(); }
+  if (document.activeElement !== $("pairOn")) $("pairOn").checked = s.pairing_required;
+  $("code").textContent = s.pairing_required ? s.pairing_code : "···· ····";
+  $("code").classList.toggle("off", !s.pairing_required);
+  $("codeCap").textContent = s.pairing_required ? "type this on your phone" : "pairing code (off)";
+  $("newcode").hidden = !s.pairing_required;
+  $("pairHint").textContent = s.pairing_required
+    ? "On: phones need the code, and audio is encrypted." + (s.rejected ? " Blocked " + s.rejected + " unpaired packets." : "")
+    : "Off: any device on this Wi-Fi can connect. Fine at home. Turn on for public or shared Wi-Fi.";
+  if (document.activeElement !== $("muted")) $("muted").checked = s.muted;
+  if (document.activeElement !== $("autostart")) $("autostart").checked = s.autostart;
+  if (s.sender_url !== qrFor) { qrFor = s.sender_url; $("qr").src = "/api/qr.png?u=" + encodeURIComponent(qrFor); $("url").textContent = qrFor; }
+}
+
+async function poll() {
+  try { render(await (await fetch("/api/state")).json()); $("offline").hidden = true; }
+  catch (_) { $("offline").hidden = false; }
+  setTimeout(poll, 700);
+}
+
+$("device").addEventListener("change", (e) => post("/api/set", { device: e.target.value }));
+$("seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) post("/api/set", { floor: Number(b.dataset.ms) }); });
+$("pairOn").addEventListener("change", (e) => post("/api/set", { pairing_required: e.target.checked }));
+$("newcode").addEventListener("click", () => { if (confirm("Make a new code? Phones will have to enter it again.")) post("/api/set", { pairing_new_code: true }); });
+$("muted").addEventListener("change", (e) => post("/api/set", { muted: e.target.checked }));
+$("autostart").addEventListener("change", (e) => post("/api/set", { autostart: e.target.checked }));
+$("quit").addEventListener("click", async () => {
+  if (!confirm("Quit btBRIDGE? Your phone will stop streaming.")) return;
+  await post("/api/quit"); $("offline").hidden = false; $("offline").textContent = "btBRIDGE has quit. You can close this window.";
+});
+paintKnob();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+poll();
+</script>
+</body>
+</html>

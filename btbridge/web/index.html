@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0b0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="btBRIDGE">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<link rel="icon" href="/static/icon-192.png">
+<title>btBRIDGE Sender</title>
+<!-- build: brass palette -->
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c0b0a; --panel: #15130f; --ink: #f1e7d3; --mute: #a89a82; --line: #2c2620;
+    --knob: #1b1712; --knob-ink: #f1e7d3; --tick: #2c2620; --live: #c8a04a; --warn: #e0a33a; --err: #d9604c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); }
+  body { font: 16px/1.45 "Avenir Next", "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  main { max-width: 30rem; margin: 0 auto; padding: 1.25rem 1.25rem 2rem; display: grid; gap: 1.5rem; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  h1 { margin: 0; font: 700 1.45rem/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .01em; color: #e2c27d; }
+  .chip { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .8rem; border-radius: 99px;
+          background: var(--panel); border: 1px solid var(--line); font-size: .875rem; font-weight: 600; }
+  .chip i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--mute); }
+  .chip[data-s=live] i { background: var(--live); box-shadow: 0 0 0 4px color-mix(in srgb, var(--live) 25%, transparent); }
+  .chip[data-s=warn] i { background: var(--warn); }
+  .chip[data-s=err] i { background: var(--err); }
+  .stage { display: grid; justify-items: center; gap: 1rem; padding-top: .5rem; }
+  #go { position: relative; width: min(78vw, 17rem); aspect-ratio: 1; border: 0; padding: 0; background: none; cursor: pointer;
+        color: inherit; -webkit-tap-highlight-color: transparent; }
+  #go svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #go .tick { stroke: var(--tick); stroke-width: 3; stroke-linecap: round; }
+  #go .tick.on { stroke: var(--live); }
+  #go .cap { position: absolute; inset: 17%; border-radius: 50%; background: var(--knob); color: var(--knob-ink);
+             display: grid; place-items: center; font-size: 1.35rem; font-weight: 700; letter-spacing: -.01em;
+             transition: transform .12s ease; }
+  #go:active .cap { transform: scale(.96); }
+  #go[aria-pressed=true] .cap { background: var(--live); color: #1a1306; }
+  #go:focus-visible { outline: 3px solid var(--live); outline-offset: 6px; border-radius: 50%; }
+  #hint { margin: 0; min-height: 3em; text-align: center; color: var(--mute); max-width: 24rem; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; display: grid; gap: 1rem; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: .75rem; overflow: hidden; }
+  .seg label { position: relative; text-align: center; }
+  .seg input { position: absolute; opacity: 0; inset: 0; }
+  .seg span { display: block; padding: .65rem .25rem; font-weight: 600; font-size: .9rem; }
+  .seg input:checked + span { background: var(--ink); color: var(--bg); }
+  .seg input:disabled + span { opacity: .35; }
+  .seg input:focus-visible + span { outline: 3px solid var(--live); outline-offset: -3px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .row small { display: block; color: var(--mute); }
+  input[type=checkbox] { width: 3rem; height: 1.7rem; appearance: none; -webkit-appearance: none; border-radius: 99px;
+                         background: var(--line); position: relative; transition: background .15s; flex: none; }
+  input[type=checkbox]::after { content: ""; position: absolute; top: .2rem; left: .2rem; width: 1.3rem; height: 1.3rem; border-radius: 50%;
+                                background: var(--bg); transition: transform .15s; }
+  input[type=checkbox]:checked { background: var(--live); }
+  input[type=checkbox]:checked::after { transform: translateX(1.3rem); }
+  input[type=checkbox]:focus-visible { outline: 3px solid var(--live); outline-offset: 3px; }
+  dl { margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem 1rem; }
+  dt { color: var(--mute); font-size: .85rem; }
+  dd { margin: 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .note { margin: 0; color: var(--mute); font-size: .9rem; }
+  #pairCard input { width: 100%; padding: .8rem 1rem; border-radius: .75rem; border: 1px solid var(--line); background: rgba(0,0,0,.35);
+                    color: var(--ink); font: 700 1.5rem/1 "Iowan Old Style", Georgia, serif; letter-spacing: .18em; text-align: center; }
+  #pairCard button { width: 100%; margin-top: .6rem; padding: .8rem; border: 0; border-radius: .75rem; font: inherit; font-weight: 700; cursor: pointer;
+                     background: linear-gradient(180deg, #e2c27d, #b58a36); color: #1a1306; }
+  #pairErr { margin: .5rem 0 0; color: var(--err); font-size: .9rem; min-height: 1.2em; }
+  details { color: var(--mute); font-size: .9rem; }
+  summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  details p { margin: .6rem 0 0; max-width: 34rem; }
+  a { color: inherit; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>btBRIDGE</h1>
+    <div class="chip" id="chip" data-s="idle" role="status" aria-live="polite"><i></i><span id="chipText">Ready</span></div>
+  </header>
+
+  <section class="stage">
+    <button id="go" type="button" aria-pressed="false" aria-label="Start streaming">
+      <svg viewBox="0 0 200 200" aria-hidden="true" id="ticks"></svg>
+      <span class="cap" id="goLabel">Start</span>
+    </button>
+    <p id="hint">Sends this phone’s audio to <b id="mac">your Mac</b>. Plug your headphones into the Mac.</p>
+  </section>
+
+  <section class="panel" id="pairCard" hidden>
+    <span>Pairing code<small style="display:block;color:var(--mute)">This Mac is in public Wi-Fi mode. Enter the 8 digits from its btBRIDGE dashboard.</small></span>
+    <input id="pairCode" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="0000 0000" aria-label="Pairing code">
+    <button id="pairBtn" type="button">Pair</button>
+    <p id="pairErr" role="alert"></p>
+  </section>
+
+  <section class="panel">
+    <div class="seg" role="radiogroup" aria-label="Audio source">
+      <label><input type="radio" name="src" value="mic" checked><span>Mic</span></label>
+      <label id="srcMix"><input type="radio" name="src" value="mix"><span>Mic + bg</span></label>
+      <label id="srcTab"><input type="radio" name="src" value="tab"><span>Bg only</span></label>
+      <label><input type="radio" name="src" value="tone"><span>Tone</span></label>
+    </div>
+    <p class="note">Mic = microphone. Bg = background audio (what other apps or tabs are playing).</p>
+    <p id="modeNote" class="note" hidden><b>Bg modes are greyed out:</b> phone browsers can only capture the microphone, and stop when the page is closed. To send what your phone is playing (reels, videos, music), use the btBRIDGE Android app.</p>
+    <label class="row"><span>Raw audio<small>No echo cancelling, noise filter or auto-gain</small></span>
+      <input type="checkbox" id="raw" checked></label>
+  </section>
+
+  <section class="panel">
+    <dl>
+      <div><dt>Round trip</dt><dd id="rtt">–</dd></div>
+      <div><dt>Sending</dt><dd id="kbps">–</dd></div>
+      <div><dt>Sample rate</dt><dd id="rate">–</dd></div>
+      <div><dt>Dropped frames</dt><dd id="drop">0</dd></div>
+    </dl>
+  </section>
+
+  <details>
+    <summary>Warning about the certificate?</summary>
+    <p>Browsers only allow microphone access on secure pages, so your Mac serves this page over HTTPS with its own certificate.
+       Tap through the warning once, or <a href="/ca.crt">install the btBRIDGE certificate</a> to remove it for good
+       (iPhone: Settings → General → VPN &amp; Device Management, then Settings → General → About → Certificate Trust Settings).</p>
+    <p>Keep this screen on while streaming. Mobile browsers pause audio capture when the page is in the background.</p>
+  </details>
+</main>
+<script src="/static/sender.js?v=6" defer></script>
+</body>
+</html>
