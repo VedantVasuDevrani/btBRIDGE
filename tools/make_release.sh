@@ -34,6 +34,12 @@ PY
 
 if [[ -n "$APK" ]]; then
   [[ -f "$APK" ]] || { echo "APK not found: $APK" >&2; exit 1; }
+  # An APK made by Android Studio's Run button is flagged "test only" and nobody else can install it.
+  if unzip -p "$APK" AndroidManifest.xml 2>/dev/null | strings | grep -q testOnly; then
+    echo "This APK is marked test-only (it came from the Run button). Build it with Build -> Build APK(s)" >&2
+    echo "or Build -> Generate Signed App Bundle / APK instead, then run this again." >&2
+    exit 1
+  fi
   cp "$APK" "dist/btBRIDGE-$VERSION.apk"
   echo "copied APK -> dist/btBRIDGE-$VERSION.apk"
 fi
